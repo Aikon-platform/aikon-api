@@ -65,6 +65,7 @@ class Extractor:
     """
     Abstract interface for extracting keypoints from an image
     """
+
     requires_deduplication = False
     ransac_threshold = 1
 
@@ -73,6 +74,7 @@ class Extractor:
 
     def match(self, query: Features, ref: Features) -> dict[int, tuple[int, float]]:
         raise NotImplementedError
+
 
 class SiftExtractor(Extractor):
     """
@@ -146,7 +148,10 @@ class SiftExtractor(Extractor):
             if m.distance >= ratio * n.distance:
                 continue
             if m.trainIdx not in best or m.distance < best[m.trainIdx][0].distance:
-                best[m.trainIdx] = (m, 1 - m.distance / n.distance if n.distance > 0 else 0.0)
+                best[m.trainIdx] = (
+                    m,
+                    1 - m.distance / n.distance if n.distance > 0 else 0.0,
+                )
         return {
             ref_idx: (m.queryIdx, float(score)) for ref_idx, (m, score) in best.items()
         }
@@ -186,8 +191,13 @@ class DeepExtractor(Extractor):
             k = DEEP_SIZE * scale / diag
             if min(w, h) * k < DEEP_MIN_SIZE:
                 continue
-            size = [max(self.multiple, round(v * k / self.multiple) * self.multiple) for v in (w, h)]
-            x = self.normalize(TF.to_tensor(img.resize(size, PILImage.Resampling.BICUBIC)))
+            size = [
+                max(self.multiple, round(v * k / self.multiple) * self.multiple)
+                for v in (w, h)
+            ]
+            x = self.normalize(
+                TF.to_tensor(img.resize(size, PILImage.Resampling.BICUBIC))
+            )
             fmap = self.feat_fn(self.model(x[None].to(self.device)))[0]  # (C, fh, fw)
             fh, fw = fmap.shape[1:]
 
@@ -415,7 +425,9 @@ def align_ransac(
     ref_img = images[ref_idx]
     ref = extractor.extract(ref_img.path)
     ref_canonical = (
-        find_duplicates(ref.pts) if extractor.requires_deduplication else np.arange(len(ref.pts))
+        find_duplicates(ref.pts)
+        if extractor.requires_deduplication
+        else np.arange(len(ref.pts))
     )
     threshold = extractor.ransac_threshold * ref.unit
 
@@ -433,13 +445,17 @@ def align_ransac(
         feats = extractor.extract(img.path)
         matches = extractor.match(feats.desc, ref.desc)
 
+        match_max = max(*[v for _, v in matches.values()]) + 1e-6
+
         ref_ids = sorted(matches)
         img_ids = np.array([matches[r][0] for r in ref_ids], dtype=int)
         src = feats.pts[img_ids].reshape(-1, 2)
         dst = ref.pts[ref_ids].reshape(-1, 2)
         # duplicate keypoints (same position) count once among the inliers
         img_canonical = (
-            find_duplicates(feats.pts) if extractor.requires_deduplication else np.arange(len(feats.pts))
+            find_duplicates(feats.pts)
+            if extractor.requires_deduplication
+            else np.arange(len(feats.pts))
         )
         hypotheses = (
             frame_hypotheses(src, feats.frames[img_ids], dst, ref.frames[ref_ids])
@@ -460,7 +476,7 @@ def align_ransac(
         aligned[i] = (
             matrix,
             {
-                ref_canonical[ref_id]: (p, inl, matches[ref_id][1])
+                ref_canonical[ref_id]: (p, inl, matches[ref_id][1] / match_max)
                 for ref_id, p, inl in zip(ref_ids, src, inliers)
             },
         )
@@ -473,12 +489,46 @@ def align_ransac(
     clear_cuda()
 
     scores: dict[int, list[float]] = {}
-    for _, kps in aligned.values():
-        for r, (_, _, score) in kps.items():
-            scores.setdefault(r, []).append(score)
+    for r in ref_canonical:
+        scores[r] = []
+        for _, kps in aligned.values():
+            _, inl, score = kps.get(r, (0, False, 0))
+            scores[r].append(1 + 0.5 * score if inl else 0)
+
     # reference score: average of the match scores; best keypoints first
-    ref_scores = {r: float(np.mean(s)) for r, s in scores.items()}
-    used = sorted(ref_scores, key=lambda r: (-ref_scores[r], r))
+    # indexed along ref_canonical
+    ref_scores = np.array([float(np.mean(s)) for s in scores.values()])
+
+    n_to_choose = 24
+
+    if len(ref_scores) < n_to_choose:
+        chosen_kps = np.argsort(-ref_scores)
+    else:
+        chosen_kps = []
+
+        # normalize
+        nrscores: np.ndarray = ref_scores + ref_scores.min()
+        nrscores /= ref_scores.max()
+        rscores = nrscores
+        rdists = None
+        rpts = ref.pts[ref_canonical, :]
+
+        while len(chosen_kps) < n_to_choose - 1:
+            chosen_i = rscores.argmax()
+            chosen_kps.append(chosen_i)
+            nrscores[chosen_i] = 0
+            nrscores /= nrscores.max() + 1e-6
+            # We want to take the further away from existing points
+            distances = np.linalg.norm(rpts - rpts[chosen_i, :], axis=1)
+            if rdists is None:
+                rdists = distances
+            rdists = np.minimum(rdists, distances)
+            rscores = nrscores**0.7 + 1.7 * (rdists / (rdists.max() + 1e-6)) ** 0.7
+            rscores[chosen_kps] = -1000
+
+        chosen_kps.append(int(np.argmax(scores)))
+
+    used = ref_canonical[chosen_kps]
     ref_inliers = {
         r for _, kps in aligned.values() for r, (_, inl, _) in kps.items() if inl
     }
