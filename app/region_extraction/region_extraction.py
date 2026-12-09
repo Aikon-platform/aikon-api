@@ -12,7 +12,11 @@ from .lib.extract import (
     FasterRCNNExtractor,
     LineExtractor,
     DtlrExtractor,
+    YOLO26Extractor,  # [GENHISDOC] Ajout classe YOLO26Extractor
 )
+
+# [GENHISDOC] Ici il va falloir ajouter la nouvelle classe Yolo26Extractor
+
 # if IS_CUDA:
 #     from .lib.extract import (
 #         LineExtractor,
@@ -45,13 +49,19 @@ def extend_with_model_class(model_key: str, model_infos: Dict) -> Dict:
             else FasterRCNNExtractor
             if "rcnn" in model_key
             else YOLOExtractor  # last use case: `illustration_extraction`
+            if "yolo"
+            in model_key  # [GENHISDOC] Ajout de la classe YOLO26Extractor avec comme key 'yolo' même si je ne sais pas ce que ça fait
+            else YOLO26Extractor
         ),
         **model_infos,
     }
 
 
+# [GENHISDOC] Ici il faut ajouter dans model_class le Yolo26Extractor
+# [GENHISDOC] Mais il faut trouver la manière dont ce truc intéragit avec le reste
+
 MODEL_MAPPER = {
-    k: extend_with_model_class(k, v)
+    k: extend_with_model_class(k, v)  # [GENHISDOC] Ici c'est utilisé
     for k, v in list_known_models(MODEL_PATH, DEFAULT_MODEL_INFOS).items()
 }
 
@@ -98,7 +108,9 @@ class ExtractRegions(LoggedTask):
             raise ValueError(f"Model {self.model} is not supported for extraction.")
 
         if self.weights is None or not Path(self.weights).exists():
-            raise FileNotFoundError(f"Weights for {self.model} not found (download likely failed)")
+            raise FileNotFoundError(
+                f"Weights for {self.model} not found (download likely failed)"
+            )
 
         self.extractor = MODEL_MAPPER[self.model]["model_class"](
             self.weights, **self.extractor_kwargs

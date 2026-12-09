@@ -11,6 +11,15 @@ import numpy as np
 import cv2
 
 from ultralytics.utils.plotting import Annotator, colors
+from ultralytics import YOLO
+
+# [GENHISDOC] Ultralytics,
+# [GENHISDOC]
+# [GENHISDOC] Donc là jsp si c'est la bonne version, probablement pas pour le coup,
+# [GENHISDOC] donc il faut faire cohabiter l'ancienne et la nouvelle, Et même
+# [GENHISDOC] trouver comment ajouter la nouvelle à une application dockeriser
+
+
 from .bbox import Segment
 
 from .yolov5.models.common import DetectMultiBackend
@@ -776,3 +785,10 @@ class FasterRCNNExtractor(BaseExtractor):
                 break
 
         return writer.annotations
+
+
+class YOLO26Extractor(BaseExtractor):
+    pass
+
+
+# [GENHISDOC]

@@ -42,6 +42,16 @@ download_model_if_not(
     },
     MODEL_PATH / "fasterrcnn_watermark_extraction.pth",
 )
+download_model_if_not(
+    {
+        "repo_id": "Anarchiviste/GenHisDoc_model",
+        "filename": "genhisdoc.pt",
+    },
+    MODEL_PATH / "genhisdoc.pt",
+)
+
+# [GENHISDOC] Ajout du modèle dans la constante MODEL_PATH
+
 
 if IS_CUDA:
     download_model_if_not(
@@ -84,7 +94,14 @@ DEFAULT_MODEL_INFOS = {
         "model": "fasterrcnn_watermark_extraction",
         "desc": "Faster-RCNN model trained to detect watermark in historical documents.",
     },
+    "genhisdoc": {
+        "name": "Illustration extraction GenHisDoc",
+        "model": "genhisdoc",
+        "desc": "YOLO model fine-tuned on the GenHisDoc dataset",
+    },
 }
+
+# [GENHISDOC] Ajout du modèle dans la constante DEFAULT_MODEL_INFOS
 
 if IS_CUDA:
     DEFAULT_MODEL_INFOS["line_extraction"] = {
