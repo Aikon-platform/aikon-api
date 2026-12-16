@@ -76,7 +76,7 @@ if IS_CUDA:
         MODEL_PATH / "labels_icdar.pkl",
     )
 
-DEFAULT_MODEL = "illustration_extraction.pt"
+DEFAULT_MODEL = "genhisdoc"
 
 DEFAULT_MODEL_INFOS = {
     "illustration_extraction": {
@@ -95,7 +95,7 @@ DEFAULT_MODEL_INFOS = {
         "desc": "Faster-RCNN model trained to detect watermark in historical documents.",
     },
     "genhisdoc": {
-        "name": "Illustration extraction GenHisDoc",
+        "name": "Genhisdoc",
         "model": "genhisdoc",
         "desc": "YOLO model fine-tuned on the GenHisDoc dataset",
     },

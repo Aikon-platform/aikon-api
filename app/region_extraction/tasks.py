@@ -6,7 +6,9 @@ from typing import Optional
 
 from ..config import TIME_LIMIT
 from .const import EXT_QUEUE
-from .region_extraction import ExtractRegions
+from .region_extraction import (
+    ExtractRegions,
+)  # [GENHISDOC] ici on retrouve notre extractregions
 from ..shared.utils.logging import notifying, TLogger, LoggerHelper
 from ..shared.dataset import Dataset
 
@@ -48,7 +50,7 @@ def extract_objects(
         notifier=notifier,
         **kwargs
     )
-    success = regions_extraction_task.run_task()
+    success = regions_extraction_task.run_task()  # [GENHISDOC] truc ici important
     if success:
         # json to be dispatch to frontend with @notifying
         return {
