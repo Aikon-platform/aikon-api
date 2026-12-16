@@ -47,7 +47,7 @@ download_model_if_not(
         "repo_id": "Anarchiviste/GenHisDoc_model",
         "filename": "genhisdoc.pt",
     },
-    MODEL_PATH / "genhisdoc.pt",
+    MODEL_PATH / "illustration_extraction.pt",
 )
 
 # [GENHISDOC] Ajout du modèle dans la constante MODEL_PATH
