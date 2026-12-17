@@ -50,9 +50,6 @@ download_model_if_not(
     MODEL_PATH / "illustration_extraction.pt",
 )
 
-# [GENHISDOC] Ajout du modèle dans la constante MODEL_PATH
-
-
 if IS_CUDA:
     download_model_if_not(
         {
@@ -97,11 +94,9 @@ DEFAULT_MODEL_INFOS = {
     "genhisdoc": {
         "name": "Genhisdoc",
         "model": "genhisdoc",
-        "desc": "YOLO model fine-tuned on the GenHisDoc dataset",
+        "desc": "[BETA] YOLO model fine-tuned on the GenHisDoc dataset, for now some functions will not work. Support better illustration/diagram, table, stamps, ornementation and initials detection.",
     },
 }
-
-# [GENHISDOC] Ajout du modèle dans la constante DEFAULT_MODEL_INFOS
 
 if IS_CUDA:
     DEFAULT_MODEL_INFOS["line_extraction"] = {

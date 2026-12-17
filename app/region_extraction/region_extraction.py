@@ -23,12 +23,12 @@ from .lib.extract import (
 
 from ..shared.tasks import (
     LoggedTask,
-)  # [GENHISDOC] C'est la surclasse de extractregions
+)
 from ..shared.dataset import Document, Dataset, Image as DImage
 from ..shared.utils.fileutils import (
     get_model,
     list_known_models,
-)  # [GENHISDOC] c'est par ici que le modèle rentre
+)
 
 # EXTRACTOR_POSTPROCESS_KWARGS = {
 #     "watermarks": {
@@ -52,26 +52,20 @@ def extend_with_model_class(model_key: str, model_infos: Dict) -> Dict:
             else FasterRCNNExtractor
             if "rcnn" in model_key
             else YOLO26Extractor
-            if "genhisdoc"
-            in model_key  # [GENHISDOC] Ajout de la classe YOLO26Extractor avec comme key 'genhisdoc comme c'est ce qui nommé dans const
+            if "genhisdoc" in model_key
             else YOLOExtractor
         ),
         **model_infos,
     }
 
 
-# [GENHISDOC] Ici il faut ajouter dans model_class le YOLO26Extractor
-# [GENHISDOC] Mais il faut trouver la manière dont ce truc intéragit avec le reste
-
 MODEL_MAPPER = {
-    k: extend_with_model_class(k, v)  # [GENHISDOC] Ici c'est utilisé
+    k: extend_with_model_class(k, v)
     for k, v in list_known_models(MODEL_PATH, DEFAULT_MODEL_INFOS).items()
 }
 
 
-class ExtractRegions(
-    LoggedTask
-):  # [GENHISDOC] Tout ça termine dans cette classe qui va être utilisé après dans task.py
+class ExtractRegions(LoggedTask):
     """
     Task to extract regions from a dataset
 
@@ -109,9 +103,7 @@ class ExtractRegions(
         """
         Initialize the extractor, based on the model's name
         """
-        if (
-            self.model not in MODEL_MAPPER
-        ):  # [GENHISDOC] Faire en sorte que ça trouve le modèle
+        if self.model not in MODEL_MAPPER:
             raise ValueError(f"Model {self.model} is not supported for extraction.")
 
         if self.weights is None or not Path(self.weights).exists():
@@ -119,7 +111,7 @@ class ExtractRegions(
                 f"Weights for {self.model} not found (download likely failed)"
             )
 
-        self.extractor = MODEL_MAPPER[self.model]["model_class"](  # [GENHISDOC]
+        self.extractor = MODEL_MAPPER[self.model]["model_class"](
             self.weights, **self.extractor_kwargs
         )
 
@@ -136,15 +128,15 @@ class ExtractRegions(
     @property
     def model(
         self,
-    ) -> str:  # [GENHISDOC] je ne sais pas ce que c'est mais ça semble important
+    ) -> str:
         return DEFAULT_MODEL if self._model is None else self._model
 
     @property
     def weights(self) -> Path:
-        return get_model(self.model, MODEL_PATH)  # [GENHISDOC]
+        return get_model(self.model, MODEL_PATH)
 
     @property
-    def extraction_model(self) -> str:  # [GENHISDOC]
+    def extraction_model(self) -> str:
         if self._extraction_model is None:
             self._extraction_model = self.model.split(".")[0]
         return self._extraction_model
@@ -160,7 +152,7 @@ class ExtractRegions(
         Process a single image, appends the annotations to self.annotations[extraction_ref]
         """
         self.print_and_log(f"====> Processing {img.path.name} 🔍")
-        anno = self.extractor.extract_one(img)  # [GENHISDOC]
+        anno = self.extractor.extract_one(img)
         anno["doc_uid"] = doc_uid
         self.annotations[extraction_ref].append(anno)
         return True
@@ -222,7 +214,7 @@ class ExtractRegions(
 
     def run_task(
         self,
-    ) -> bool:  # [GENHISDOC] c'est cette méthode qui s'execute dans task.py
+    ) -> bool:
         """
         Run the extraction task
         """

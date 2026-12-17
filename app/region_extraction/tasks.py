@@ -8,7 +8,7 @@ from ..config import TIME_LIMIT
 from .const import EXT_QUEUE
 from .region_extraction import (
     ExtractRegions,
-)  # [GENHISDOC] ici on retrouve notre extractregions
+)
 from ..shared.utils.logging import notifying, TLogger, LoggerHelper
 from ..shared.dataset import Dataset
 
