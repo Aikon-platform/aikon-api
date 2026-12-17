@@ -42,6 +42,13 @@ download_model_if_not(
     },
     MODEL_PATH / "fasterrcnn_watermark_extraction.pth",
 )
+download_model_if_not(
+    {
+        "repo_id": "Anarchiviste/GenHisDoc_model",
+        "filename": "genhisdoc.pt",
+    },
+    MODEL_PATH / "illustration_extraction.pt",
+)
 
 if IS_CUDA:
     download_model_if_not(
@@ -66,7 +73,7 @@ if IS_CUDA:
         MODEL_PATH / "labels_icdar.pkl",
     )
 
-DEFAULT_MODEL = "illustration_extraction.pt"
+DEFAULT_MODEL = "genhisdoc"
 
 DEFAULT_MODEL_INFOS = {
     "illustration_extraction": {
@@ -83,6 +90,11 @@ DEFAULT_MODEL_INFOS = {
         "name": "Watermark extraction",
         "model": "fasterrcnn_watermark_extraction",
         "desc": "Faster-RCNN model trained to detect watermark in historical documents.",
+    },
+    "genhisdoc": {
+        "name": "Genhisdoc",
+        "model": "genhisdoc",
+        "desc": "[BETA] YOLO model fine-tuned on the GenHisDoc dataset, for now some functions will not work. Support better illustration/diagram, table, stamps, ornementation and initials detection.",
     },
 }
 

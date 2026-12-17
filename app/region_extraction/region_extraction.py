@@ -12,16 +12,23 @@ from .lib.extract import (
     FasterRCNNExtractor,
     LineExtractor,
     DtlrExtractor,
+    YOLO26Extractor,  # [GENHISDOC] Ajout classe YOLO26Extractor
 )
+
 # if IS_CUDA:
 #     from .lib.extract import (
 #         LineExtractor,
 #         DtlrExtractor,
 #     )
 
-from ..shared.tasks import LoggedTask
+from ..shared.tasks import (
+    LoggedTask,
+)
 from ..shared.dataset import Document, Dataset, Image as DImage
-from ..shared.utils.fileutils import get_model, list_known_models
+from ..shared.utils.fileutils import (
+    get_model,
+    list_known_models,
+)
 
 # EXTRACTOR_POSTPROCESS_KWARGS = {
 #     "watermarks": {
@@ -44,7 +51,9 @@ def extend_with_model_class(model_key: str, model_infos: Dict) -> Dict:
             if ("line" in model_key and IS_CUDA)
             else FasterRCNNExtractor
             if "rcnn" in model_key
-            else YOLOExtractor  # last use case: `illustration_extraction`
+            else YOLO26Extractor
+            if "genhisdoc" in model_key
+            else YOLOExtractor
         ),
         **model_infos,
     }
@@ -98,7 +107,9 @@ class ExtractRegions(LoggedTask):
             raise ValueError(f"Model {self.model} is not supported for extraction.")
 
         if self.weights is None or not Path(self.weights).exists():
-            raise FileNotFoundError(f"Weights for {self.model} not found (download likely failed)")
+            raise FileNotFoundError(
+                f"Weights for {self.model} not found (download likely failed)"
+            )
 
         self.extractor = MODEL_MAPPER[self.model]["model_class"](
             self.weights, **self.extractor_kwargs
@@ -115,7 +126,9 @@ class ExtractRegions(LoggedTask):
         gc.collect()
 
     @property
-    def model(self) -> str:
+    def model(
+        self,
+    ) -> str:
         return DEFAULT_MODEL if self._model is None else self._model
 
     @property
@@ -199,7 +212,9 @@ class ExtractRegions(LoggedTask):
             self.store(doc, extraction_ref)
         return True
 
-    def run_task(self) -> bool:
+    def run_task(
+        self,
+    ) -> bool:
         """
         Run the extraction task
         """
