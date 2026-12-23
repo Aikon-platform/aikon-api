@@ -11,6 +11,8 @@ import numpy as np
 import cv2
 
 from ultralytics.utils.plotting import Annotator, colors
+from ultralytics import YOLO
+
 from .bbox import Segment
 
 from .yolov5.models.common import DetectMultiBackend
@@ -70,8 +72,15 @@ def setup_source(source: TPath) -> str | None:
     return source
 
 
-class ImageAnnotator:
-    def __init__(self, image: DImage, img_w: int = None, img_h: int = None):
+class ImageAnnotator:  # [GENHISDOC] peut être ajouter un champs dans le json au niveau du document pour savoir quel modèle à été utilisé
+    def __init__(
+        self,
+        image: DImage,
+        img_w: int = None,
+        img_h: int = None,
+        model: str = None,
+    ):
+
         path = image.path
         if img_w is None or img_h is None:
             img_w, img_h = get_img_dim(path)
@@ -82,6 +91,7 @@ class ImageAnnotator:
             "width": img_w,
             "height": img_h,
             "crops": [],
+            "model": model,
         }
 
     def add_region(
@@ -91,12 +101,14 @@ class ImageAnnotator:
         w: int,
         h: int,
         conf: float,
-        class_info: Tuple[Any, Any] | None = None,
+        class_info: Tuple[Any, Any] = (0, "unknown"),
     ):
         """
-        add a region to the Annotator. if the extraction algorithm also provides classification/labelling, the class and class name of the bounding box can be passed using the `class_info` tuple. in that case, an extra "class" field will be added
+        Add a region to the Annotator.
 
-        :param class_info: a tuple of `(<class_id>, <class_label>)`
+        :param class_info: a tuple of `(<class_id>, <class_label>)`.
+            Always written to the crop under the "class" key.
+            Defaults to `(0, "unknown")` if not provided.
         """
         img_w = self.annotations["width"]
         img_h = self.annotations["height"]
@@ -113,7 +125,7 @@ class ImageAnnotator:
 
         self.annotations["crops"].append(
             {
-                "bbox": segment.serialize(),  # compact string representation
+                "bbox": segment.serialize(),
                 "crop_id": f'{self.annotations["source"]}-{segment.serialize()}',
                 "source": self.annotations["source"],
                 "confidence": round(conf, 4),
@@ -133,13 +145,12 @@ class ImageAnnotator:
                     "width": round(rel_w, 4),
                     "height": round(rel_h, 4),
                 },
+                "class": {
+                    "id": class_info[0],
+                    "label": class_info[1],
+                },
             }
         )
-        if class_info is not None and len(class_info):
-            self.annotations["crops"][-1]["class"] = {
-                "id": class_info[0],
-                "label": class_info[1],
-            }
 
 
 class BaseExtractor:
@@ -196,8 +207,8 @@ class BaseExtractor:
         save_img: bool,
         source: TPath,
         writer: ImageAnnotator,
-        class_names: str | List = "abc",
-        save_class: bool = False,
+        class_names: str | List | dict | None = None,
+        save_class: bool = True,
     ) -> bool:
         """
         extract detections and write them
@@ -212,6 +223,8 @@ class BaseExtractor:
         :param class_names
         :param save_class
         """
+        class_names = class_names or {0: "region"}
+
         annotator = (
             Annotator(original_image, line_width=2, example=str(class_names))
             if save_img
@@ -772,6 +785,80 @@ class FasterRCNNExtractor(BaseExtractor):
                 save_img=save_img,
                 source=source,
                 writer=writer,
+            ):
+                break
+
+        return writer.annotations
+
+
+class YOLOMulticlassExtractor(BaseExtractor):
+    def get_model(self):
+        model = YOLO(str(self.weights))
+        model.to(self.device)
+        return model
+
+    @smart_inference_mode()
+    def extract_one(self, img: DImage, save_img: bool = False):
+        source = setup_source(img.path)
+        if source is None:
+            return {}
+
+        im0 = cv2.imread(str(img.path))
+        if im0 is None:
+            return {}
+
+        writer = ImageAnnotator(
+            img,
+            img_w=im0.shape[1],
+            img_h=im0.shape[0],
+            model=Path(self.weights).stem,
+        )  # normalement maintenant le json d'annotation à une metadonnée model en plus
+
+        for size in self.input_sizes:
+            # [GENHISDOC] Inférence : Ultralytics fait letterbox + forward + NMS en interne.
+            # [GENHISDOC] On passe im0 (numpy BGR) directement
+            results = self.model.predict(
+                source=im0,
+                imgsz=size,
+                conf=CONF_THRES,
+                iou=IOU_THRES,
+                device=self.device,
+                verbose=False,
+            )
+
+            if not results:
+                continue
+
+            res = results[0]
+            boxes = res.boxes
+            if boxes is None or len(boxes) == 0:
+                continue
+
+            # [GENHISDOC] Conversion au format attendu par process_detections : [N, 6]
+            # [GENHISDOC] xyxy (espace image originale, déjà rescalé par Ultralytics) + conf + cls
+            detections = torch.cat(
+                [
+                    boxes.xyxy,
+                    boxes.conf.unsqueeze(1),
+                    boxes.cls.unsqueeze(1),
+                ],
+                dim=1,
+            )
+
+            # [GENHISDOC] Remplace le torch.Tensor de image_tensor
+            identity_tensor = torch.zeros(
+                (1, 3, im0.shape[0], im0.shape[1]), device=self.device
+            )
+
+            if self.process_detections(
+                detections=detections,
+                image_tensor=identity_tensor,
+                original_image=im0,
+                save_img=save_img,
+                source=source,
+                writer=writer,
+                save_class=True,
+                class_names=res.names,
             ):
                 break
 
