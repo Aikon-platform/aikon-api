@@ -12,7 +12,7 @@ from .lib.extract import (
     FasterRCNNExtractor,
     LineExtractor,
     DtlrExtractor,
-    YOLO26Extractor,  # [GENHISDOC] Ajout classe YOLO26Extractor
+    YOLOMulticlassExtractor,  # [GENHISDOC] Ajout classe YOLO26Extractor
 )
 
 # if IS_CUDA:
@@ -51,7 +51,7 @@ def extend_with_model_class(model_key: str, model_infos: Dict) -> Dict:
             if ("line" in model_key and IS_CUDA)
             else FasterRCNNExtractor
             if "rcnn" in model_key
-            else YOLO26Extractor
+            else YOLOMulticlassExtractor
             if "genhisdoc" in model_key
             else YOLOExtractor
         ),

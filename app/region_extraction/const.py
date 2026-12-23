@@ -94,7 +94,7 @@ DEFAULT_MODEL_INFOS = {
     "genhisdoc": {
         "name": "Genhisdoc",
         "model": "genhisdoc",
-        "desc": "[BETA] YOLO model fine-tuned on the GenHisDoc dataset, for now some functions will not work. Support better illustration/diagram, table, stamps, ornementation and initials detection.",
+        "desc": "[BETA] YOLO model fine-tuned for multiclasse extraction",
     },
 }
 

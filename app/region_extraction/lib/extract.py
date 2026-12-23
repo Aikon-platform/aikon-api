@@ -791,7 +791,7 @@ class FasterRCNNExtractor(BaseExtractor):
         return writer.annotations
 
 
-class YOLO26Extractor(BaseExtractor):
+class YOLOMulticlassExtractor(BaseExtractor):
     def get_model(self):
         model = YOLO(str(self.weights))
         model.to(self.device)
